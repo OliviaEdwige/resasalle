@@ -33,3 +33,33 @@ def test_duree_invalide_est_refusee(service, fin):
     with pytest.raises(DureeInvalide):
         service.reserver(Reservation("B12", "lundi", 8, fin))
     assert service.depot.lister("B12") == []
+
+
+from metier.reservation import ReservationInconnue
+
+
+class NotificateurEspion:
+    def __init__(self):
+        self.envois = []
+
+    def confirmer(self, reservation, courriel):
+        self.envois.append((reservation.salle, courriel))
+
+
+def test_une_confirmation_est_envoyee():
+    espion = NotificateurEspion()
+    service = ServiceReservation(DepotMemoire(), espion)
+    service.reserver(Reservation("B12", "lundi", 8, 10), "a@example.com")
+    assert espion.envois == [("B12", "a@example.com")]
+
+
+def test_annulation_retire_la_reservation(service):
+    reservation = Reservation("B12", "lundi", 8, 10)
+    service.reserver(reservation)
+    service.annuler(reservation)
+    assert service.depot.lister("B12") == []
+
+
+def test_annulation_inconnue_refusee(service):
+    with pytest.raises(ReservationInconnue):
+        service.annuler(Reservation("B12", "lundi", 8, 10))
